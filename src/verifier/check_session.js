@@ -2,6 +2,7 @@ const { makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whis
 const pino = require('pino');
 const path = require('path');
 const fs = require('fs');
+const { getLatestWaVersion, clearCachedWaVersion } = require('./wa_version');
 
 const authDir = path.resolve(__dirname, '../../auth_info_baileys');
 
@@ -12,17 +13,23 @@ if (!fs.existsSync(authDir) || !fs.existsSync(path.join(authDir, 'creds.json')))
 
 async function probeSession() {
     const { state } = await useMultiFileAuthState(authDir);
-    const sock = makeWASocket({
+    const version = await getLatestWaVersion();
+    const socketConfig = {
         auth: state,
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false
-    });
+    };
+    if (version) {
+        socketConfig.version = version;
+    }
+
+    const sock = makeWASocket(socketConfig);
 
     const timer = setTimeout(() => {
         sock.end(undefined);
         console.log("STATUS:NO_SESSION");
         process.exit(0);
-    }, 4000);
+    }, 6000);
 
     sock.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect } = update;
@@ -35,6 +42,9 @@ async function probeSession() {
                 try { fs.rmSync(authDir, { recursive: true, force: true }); } catch (e) {}
                 console.log("STATUS:NO_SESSION");
             } else {
+                if (statusCode === 405) {
+                    clearCachedWaVersion();
+                }
                 console.log("STATUS:NO_SESSION");
             }
             process.exit(0);

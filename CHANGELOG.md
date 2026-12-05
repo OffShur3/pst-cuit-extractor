@@ -7,6 +7,35 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ---
 
+## [1.2.3] - 2026-12-05
+
+### Corregido
+- **Conexión de WhatsApp / Baileys (error `405 Connection Failure`):** Se incorporó `src/verifier/wa_version.js` para resolver dinámicamente la última versión vigente de WhatsApp Web (`fetchLatestWaWebVersion` con fallback a `fetchLatestBaileysVersion`) con caché local de 24 horas en `data/wa_web_version.json`. Se actualizaron `login_whatsapp.js`, `check_session.js` y `check_whatsapp_batch.js` para usar esa versión, invalidar el caché ante un rechazo `405` y cortar reintentos infinitos en segundo plano.
+- **Modal de vinculación QR (`QRDialog`):** Se amplió la geometría de `380x450` a `400x500` para evitar que el botón **Cancelar** se recorte verticalmente, y se añadió el manejo de eventos `EVENT:ERROR:` para reflejar fallos de conexión en la interfaz y en el log en lugar de quedar bloqueado en *"Verificando sesión..."*.
+- **Verificación de sesión activa:** Se ajustaron los timeouts de `check_session.js` (4 s → 6 s) y `is_whatsapp_session_alive` (6 s → 10 s) para dar margen a la consulta inicial de versión de WhatsApp Web.
+
+### Agregado
+- **Normalización CLI de etiquetas WhatsApp (`src/scripts/fix_wa_tags.py`):** Utilidad de consola para normalizar contactos con etiqueta `wa`.
+
+---
+
+## [1.2.2] - 2026-10-29
+
+### Corregido
+- **Empaquetado con PyInstaller:** Se incorporaron explícitamente `Pillow` (con `PIL._tkinter_finder`) y `openpyxl` en los binarios compilados de Linux y Windows (`build.yml`, `scripts/build_linux.sh` y `requirements.txt`).
+
+---
+
+## [1.2.1] - 2026-10-29
+
+### Corregido
+- **Sincronización con Atlion CRM:** Corrección del esquema de `additionalPhones` a lista de objetos (`[{"phone": ...}]`), fallback escalonado de 3 niveles y 5 reintentos con backoff ante errores HTTP `429` y `5xx`.
+
+### Cambiado
+- **Rendimiento de verificación y CRM:** Caché local para el mapa de contactos de Atlion y optimización del verificador Baileys con caché de teléfonos fijos y modo `cache_only`.
+
+---
+
 ## [1.2.0] - 2026-10-28
 
 ### Agregado

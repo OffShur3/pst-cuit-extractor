@@ -14,7 +14,7 @@ OUTPUT_FILE = BASE_DIR / "intent_upload_contact.txt"
 def is_whatsapp_session_alive() -> bool:
     probe_script = BASE_DIR / "src" / "verifier" / "check_session.js"
     try:
-        res = subprocess.run(["node", str(probe_script)], capture_output=True, text=True, timeout=6)
+        res = subprocess.run(["node", str(probe_script)], capture_output=True, text=True, timeout=10)
         return "STATUS:ACTIVE" in res.stdout
     except Exception:
         return False

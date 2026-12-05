@@ -2,6 +2,7 @@ const { makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whis
 const pino = require('pino');
 const fs = require('fs');
 const path = require('path');
+const { getLatestWaVersion, clearCachedWaVersion } = require('./wa_version');
 
 const authDir = path.resolve(__dirname, '../../auth_info_baileys');
 
@@ -17,12 +18,18 @@ async function verificarLote(numeros) {
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
+    const version = await getLatestWaVersion();
 
-    const sock = makeWASocket({
+    const socketConfig = {
         auth: state,
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false
-    });
+    };
+    if (version) {
+        socketConfig.version = version;
+    }
+
+    const sock = makeWASocket(socketConfig);
 
     sock.ev.on('creds.update', saveCreds);
 
@@ -39,6 +46,11 @@ async function verificarLote(numeros) {
             const statusCode = (lastDisconnect?.error)?.output?.statusCode;
             if (statusCode === DisconnectReason.loggedOut) {
                 process.stderr.write("ERROR: Sesión cerrada en WhatsApp.\n");
+                clearTimeout(timer);
+                process.exit(1);
+            } else if (statusCode === 405) {
+                clearCachedWaVersion();
+                process.stderr.write("ERROR: WhatsApp rechazo la version (405).\n");
                 clearTimeout(timer);
                 process.exit(1);
             }

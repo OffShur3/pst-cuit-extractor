@@ -27,14 +27,14 @@ class QRDialog(ctk.CTkToplevel):
         self.parent = parent
         self.on_connected_callback = on_connected_callback
         self.title("Vincular WhatsApp")
-        self.geometry("380x450")
+        self.geometry("400x500")
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
 
         self.update_idletasks()
-        px = parent.winfo_x() + (parent.winfo_width() // 2) - 190
-        py = parent.winfo_y() + (parent.winfo_height() // 2) - 225
+        px = parent.winfo_x() + (parent.winfo_width() // 2) - 200
+        py = parent.winfo_y() + (parent.winfo_height() // 2) - 250
         self.geometry(f"+{px}+{py}")
 
         self.title_lbl = ctk.CTkLabel(
@@ -113,6 +113,10 @@ class QRDialog(ctk.CTkToplevel):
                     self.after(0, lambda: self._display_qr_image(qr_img_path))
                 elif "EVENT:SESSION_EXPIRED" in line_str:
                     self.after(0, lambda: self.status_lbl.configure(text="Sesión vencida. Creando nuevo QR..."))
+                elif "EVENT:ERROR:" in line_str:
+                    err_msg = line_str.split("EVENT:ERROR:", 1)[1].strip()
+                    self.after(0, lambda m=err_msg: self.status_lbl.configure(text=f"Error: {m}"))
+                    self.parent._log(f"Error en WhatsApp QR: {err_msg}")
                 elif "EVENT:CONNECTED" in line_str:
                     phone = line_str.split(":")[-1]
                     self.after(0, lambda p=phone: self._on_success(p))
